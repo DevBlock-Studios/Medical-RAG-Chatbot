@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AegisMed RAG - Clinical Knowledge Copilot</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Marked for Markdown Rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <!-- Brand -->
+            <div class="brand">
+                <div class="logo-container">
+                    <i data-lucide="activity" class="logo-icon"></i>
+                    <div class="logo-glow"></div>
+                </div>
+                <div class="brand-text">
+                    <h1>AegisMed <span class="accent-text">RAG</span></h1>
+                    <p>Clinical Intelligence Platform</p>
+                </div>
+            </div>
+
+            <!-- API Configuration Warning Banner -->
+            <div id="api-warning-banner" class="warning-banner hidden">
+                <i data-lucide="alert-triangle" class="warning-icon"></i>
+                <div class="warning-content">
+                    <h4>API Key Required</h4>
+                    <p>Please configure your <code>.env</code> file with a valid OpenAI API key.</p>
+                </div>
+            </div>
+
+            <!-- Document Ingestion Section -->
+            <div class="sidebar-section">
+                <h3><i data-lucide="file-up"></i> Document Ingestion</h3>
+                <div class="upload-zone" id="upload-zone">
+                    <input type="file" id="file-input" accept="application/pdf" style="display: none;" />
+                    <i data-lucide="cloud-lightning" class="upload-icon"></i>
+                    <p class="upload-title">Drag & drop medical PDF</p>
+                    <p class="upload-subtitle">or click to browse files</p>
+                    <div class="upload-progress-container hidden" id="upload-progress-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-fill"></div>
+                        </div>
+                        <span class="progress-text" id="progress-text">Processing...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Library/Indexed Files Section -->
+            <div class="sidebar-section files-section flex-grow">
+                <h3><i data-lucide="library"></i> Reference Library</h3>
+                <div id="no-docs-message" class="empty-state">
+                    <p>No documents uploaded yet. Upload a PDF to begin clinical questioning.</p>
+                </div>
+                <div class="document-list" id="document-list">
+                    <!-- Document cards injected dynamically -->
+                </div>
+            </div>
+            
+            <!-- Sidebar Footer -->
+            <div class="sidebar-footer">
+                <div class="status-indicator">
+                    <span class="status-dot online"></span>
+                    <span>System Online</span>
+                </div>
+                <span class="version-tag">v1.0 MVP</span>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="chat-container">
+            <!-- Chat Header -->
+            <header class="chat-header">
+                <div class="header-info">
+                    <h2>Consultation Hub</h2>
+                    <p id="chat-sub-title">Asking questions across all indexed reference material</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" id="clear-chat-btn" title="Clear chat history">
+                        <i data-lucide="trash-2"></i> Clear Conversation
+                    </button>
+                </div>
+            </header>
+
+            <!-- Chat Message Feed -->
+            <div class="message-feed" id="message-feed">
+                <!-- Welcome Screen -->
+                <div class="welcome-screen" id="welcome-screen">
+                    <div class="welcome-pulse">
+                        <i data-lucide="bot" class="welcome-bot-icon"></i>
+                    </div>
+                    <h2>Welcome to AegisMed RAG</h2>
+                    <p>Your production-grade clinical assistant. Upload clinical guidelines, research studies, or patient summaries to ask detailed medical queries backed by document-grounded citations.</p>
+                    
+                    <div class="suggested-queries">
+                        <h4>Suggested Clinical Queries:</h4>
+                        <div class="suggestions-grid">
+                            <button class="suggestion-card" data-query="Summarize the primary diagnosis and treatment protocol mentioned in the uploaded documentation.">
+                                <i data-lucide="heart-pulse"></i>
+                                <span>Summarize diagnosis & treatment guidelines</span>
+                            </button>
+                            <button class="suggestion-card" data-query="What are the contraindications, side effects, and warning signs detailed in the documents?">
+                                <i data-lucide="shield-alert"></i>
+                                <span>Identify contraindications & warnings</span>
+                            </button>
+                            <button class="suggestion-card" data-query="Extract the recommended dosage intervals and administration instructions.">
+                                <i data-lucide="clipboard-list"></i>
+                                <span>List dosage & administration steps</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Typing Indicator (Hidden by default) -->
+            <div id="typing-indicator" class="typing-indicator-container hidden">
+                <div class="typing-indicator-bubble">
+                    <div class="pulse-dot"></div>
+                    <div class="pulse-dot"></div>
+                    <div class="pulse-dot"></div>
+                </div>
+                <span class="typing-text">Synthesizing clinical response...</span>
+            </div>
+
+            <!-- Chat Input Bar -->
+            <footer class="chat-input-container">
+                <form id="chat-form" class="chat-form">
+                    <input 
+                        type="text" 
+                        id="chat-input" 
+                        placeholder="Ask a clinical question about your uploaded medical documents..." 
+                        autocomplete="off"
+                        required 
+                    />
+                    <button type="submit" class="btn btn-primary" id="send-btn">
+                        <span>Send Query</span>
+                        <i data-lucide="send"></i>
+                    </button>
+                </form>
+                <div class="disclaimer">
+                    <i data-lucide="info"></i>
+                    <span>AI-generated answers are synthesized from your uploaded documents. Verify clinical decisions independently.</span>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Citation Modal/Detail Viewer -->
+    <div class="modal-overlay hidden" id="citation-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Citation Source Reference</h3>
+                <button class="close-btn" id="close-modal-btn"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="citation-meta-row">
+                    <span class="meta-badge" id="modal-doc-name"><i data-lucide="file-text"></i> file.pdf</span>
+                    <span class="meta-badge" id="modal-page-num"><i data-lucide="book-open"></i> Page 1</span>
+                </div>
+                <div class="citation-text-container">
+                    <h4>Source Extract Context:</h4>
+                    <p id="modal-content">...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Initialize Lucide Icons -->
+    <script>
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+        });
+    </script>
+    <script src="app.js"></script>
+</body>
+</html>
